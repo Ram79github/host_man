@@ -20,6 +20,27 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Local database
+
+1. Copy `.env.example` to `.env`.
+2. Start PostgreSQL:
+
+   ```bash
+   docker compose up -d db
+   ```
+
+3. Apply the Prisma schema:
+
+   ```bash
+   npm run prisma:migrate
+   ```
+
+4. Start the application:
+
+   ```bash
+   npm run dev
+   ```
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
