@@ -41,6 +41,27 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
    npm run dev
    ```
 
+## Google sign-in setup
+
+The Google OAuth client must allow the callback URL used by Better Auth:
+
+1. In Google Cloud Console, configure the OAuth consent screen. If the app is in
+   testing mode, add your Google account as a test user.
+2. Create an OAuth client ID with application type **Web application**.
+3. Add `http://localhost:3000/api/auth/callback/google` as an **Authorized
+   redirect URI** for local development. Redirect URIs must match exactly.
+4. Put the client ID and client secret in `.env` as `GOOGLE_CLIENT_ID` and
+   `GOOGLE_CLIENT_SECRET`, then restart the dev server.
+
+For a deployed site, set `BETTER_AUTH_URL` to its public base URL and add
+`<BETTER_AUTH_URL>/api/auth/callback/google` as an authorized redirect URI in
+that site's Google OAuth client.
+
+If Google reports `redirect_uri_mismatch`, compare the `redirect_uri` in its
+error details with the authorized redirect URI. If access is blocked while the
+consent screen is in testing mode, add the account you're signing in with as a
+test user.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
