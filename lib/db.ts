@@ -10,10 +10,19 @@ if (!connectionString) {
   );
 }
 
+const parsedConnectionString = new URL(connectionString);
+const sslMode = parsedConnectionString.searchParams.get("sslmode")?.toLowerCase();
+
+if (sslMode && ["prefer", "require", "verify-ca"].includes(sslMode)) {
+  parsedConnectionString.searchParams.set("sslmode", "verify-full");
+}
+
 export const db =
   globalForPrisma.prisma ??
   new PrismaClient({
-    adapter: new PrismaPg({ connectionString }),
+    adapter: new PrismaPg({
+      connectionString: parsedConnectionString.toString(),
+    }),
   });
 
 if (process.env.NODE_ENV !== "production") {
