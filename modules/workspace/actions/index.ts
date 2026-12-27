@@ -3,6 +3,7 @@
 import { db } from "@/lib/db";
 import { currentUser } from "@/modules/authentication/actions";
 import { MEMBER_ROLE } from "@prisma/client";
+import { toAppError } from "@/lib/error-handler/errors";
 
 export const initializeWorkspace = async () => {
   const user = await currentUser();
@@ -46,10 +47,7 @@ export const initializeWorkspace = async () => {
     };
   } catch (error) {
     console.error("Error initializing workspace:", error);
-    return {
-      success: false,
-      error: "Failed to initialize workspace",
-    };
+    throw toAppError(error);
   }
 };
 

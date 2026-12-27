@@ -17,9 +17,10 @@ import { Separator } from "@/components/ui/separator";
 import { useWorkspaces } from "@/modules/workspace/hooks/workspace";
 import { useWorkspaceStore } from "../store";
 import type { WorkspaceProps } from "../types";
+import { getErrorPresentation } from "@/lib/error-handler/errors";
 
 const WorkSpace = ({ workspace }: { workspace: WorkspaceProps | null }) => {
-  const { data: workspaces, isLoading } = useWorkspaces();
+  const { data: workspaces, isLoading, isError, error, refetch } = useWorkspaces();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const { selectedWorkspace, setSelectedWorkspace } = useWorkspaceStore();
@@ -36,6 +37,19 @@ const WorkSpace = ({ workspace }: { workspace: WorkspaceProps | null }) => {
  
   if (isLoading) {
     return <Loader className="animate-spin size-4 text-indigo-400" />;
+  }
+
+  if (isError) {
+    const errorMessage = getErrorPresentation(error).message;
+    return (
+      <div className="flex flex-col items-start gap-1">
+        <span className="text-sm text-red-400">Couldn&apos;t load workspaces.</span>
+        <span className="max-w-64 text-xs text-zinc-400">{errorMessage}</span>
+        <Button size="sm" variant="outline" onClick={() => refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
   }
 
   if (!workspaces || workspaces.length === 0) {

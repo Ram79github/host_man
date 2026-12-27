@@ -2,13 +2,27 @@ import { currentUser } from '@/modules/authentication/actions'
 import Header from '@/modules/layout/components/header'
 import { initializeWorkspace } from '@/modules/workspace/actions'
 import TabbedLeftPanel from '@/modules/workspace/components/tabbed-left-panel'
+import DatabaseUnavailable from '@/components/error-handler/database-unavailable'
+import { toAppError } from '@/lib/error-handler/errors'
 import React from 'react'
 
 export const instant = false
 
 const RootLayout = async ({ children }: { children: React.ReactNode }) => {
-  const workspace = await initializeWorkspace()
-  const user = await currentUser()
+  let workspace: Awaited<ReturnType<typeof initializeWorkspace>>
+  let user: Awaited<ReturnType<typeof currentUser>>
+
+  try {
+    workspace = await initializeWorkspace()
+    user = await currentUser()
+  } catch (error) {
+    const appError = toAppError(error)
+    if (appError.code === 'DATABASE' || appError.code === 'TIMEOUT') {
+      return <DatabaseUnavailable />
+    }
+
+    throw appError
+  }
 
   return (
     <>

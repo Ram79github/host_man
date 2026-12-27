@@ -1,8 +1,33 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createCollection, deleteCollection, editCollection, getCollections } from "../actions";
 
 export function useCollections(workspaceId?: string) {
-  return useQuery<{ id: string; name?: string }[]>({
+  return useQuery({
     queryKey: ["collections", workspaceId],
-    queryFn: async () => [],
+    queryFn: async () => (workspaceId ? getCollections(workspaceId) : []),
+  });
+}
+
+export function useCreateCollection(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => createCollection(workspaceId, name),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["collections", workspaceId] }),
+  });
+}
+
+export function useDeleteCollection(collectionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => deleteCollection(collectionId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["collections"] }),
+  });
+}
+
+export function useEditCollection(collectionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => editCollection(collectionId, name),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["collections"] }),
   });
 }
