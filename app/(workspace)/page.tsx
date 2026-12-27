@@ -15,7 +15,7 @@ import { Loader } from "lucide-react";
 
 const Page = () => {
   const { selectedWorkspace } = useWorkspaceStore();
-  const { data: currentWorkspace, isLoading } = useGetWorkspace(selectedWorkspace?.id);
+  const { data: currentWorkspace, isLoading } = useGetWorkspace(selectedWorkspace?.id ?? "");
 
   if (isLoading) {
     return (

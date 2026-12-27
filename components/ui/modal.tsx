@@ -11,7 +11,7 @@ interface ModalProps {
   onClose: () => void;
   onSubmit: () => void | Promise<void>;
   submitText: string;
-  submitVariant?: "default" | "outline";
+  submitVariant?: "default" | "outline" | "destructive";
   children: ReactNode;
 }
 
@@ -22,6 +22,7 @@ export default function Modal({
   onClose,
   onSubmit,
   submitText,
+  submitVariant = "default",
   children,
 }: ModalProps) {
   return (
@@ -34,7 +35,7 @@ export default function Modal({
           <div className="mt-4">{children}</div>
           <div className="mt-6 flex justify-end gap-2">
             <Button variant="outline" onClick={onClose}>Cancel</Button>
-            <Button onClick={onSubmit}>{submitText}</Button>
+            <Button variant={submitVariant} onClick={onSubmit}>{submitText}</Button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

@@ -16,9 +16,9 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { useWorkspaces } from "@/modules/workspace/hooks/workspace";
 import { useWorkspaceStore } from "../store";
-import type { WorkspaceProps } from "../types";
 
-const WorkSpace = ({ workspace }: { workspace: WorkspaceProps | null }) => {
+
+const WorkSpace = () => {
   const { data: workspaces, isLoading } = useWorkspaces();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -28,10 +28,8 @@ const WorkSpace = ({ workspace }: { workspace: WorkspaceProps | null }) => {
   useEffect(() => {
     if (workspaces && workspaces.length > 0 && !selectedWorkspace) {
       setSelectedWorkspace(workspaces[0]);
-    } else if (!selectedWorkspace && workspace) {
-      setSelectedWorkspace(workspace);
     }
-  }, [workspaces, workspace, selectedWorkspace, setSelectedWorkspace]);
+  }, [workspaces, selectedWorkspace, setSelectedWorkspace]);
 
  
   if (isLoading) {
@@ -66,7 +64,7 @@ const WorkSpace = ({ workspace }: { workspace: WorkspaceProps | null }) => {
             ))}
             <Separator className="my-1" />
             <div className="p-2 flex flex-row justify-between items-center">
-              <span className="text-sm font-semibold text-zinc-400">My Workspaces</span>
+              <span className="text-sm font-semibold text-zinc-600">My Workspaces</span>
               <Button size="icon" variant="outline" onClick={() => setIsModalOpen(true)}>
                 <Plus size={16} className="text-indigo-400" />
               </Button>

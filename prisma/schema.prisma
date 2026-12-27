@@ -25,6 +25,7 @@ model User {
   
   workspaces      Workspace[]      @relation("UserWorkspaces")
   workspaceMembers WorkspaceMember[]
+  workspaceInvites WorkspaceInvite[]
 
   
   @@unique([email])
@@ -92,11 +93,26 @@ model Workspace {
  members WorkspaceMember[]
  collections Collection[]
  environments Environment[]
+ websocketPresets WebSocketPreset[]
+ invites WorkspaceInvite[]
 
  createdAt DateTime @default(now())
  updatedAt DateTime @default(now())
 
  @@unique([ownerId, name])
+}
+
+model WorkspaceInvite {
+  id          String    @id @default(cuid())
+  workspaceId String
+  token       String    @unique
+  expiresAt   DateTime?
+  createdById String
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
 
 enum MEMBER_ROLE {
@@ -193,4 +209,36 @@ model Environment {
 
   workspaceId String
   workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model WebSocketPreset {
+  id          String   @id @default(cuid())
+  name        String
+  url         String
+  protocols   Json?
+  params      Json?
+  workspaceId String?
+
+  workspace          Workspace?         @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  websocketMessages  WebsocketMessage[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+enum DIRECTION {
+  INCOMING
+  OUTGOING
+}
+
+model WebsocketMessage {
+  id           String   @id @default(cuid())
+  presetId     String?
+  connectionId String?
+  direction    DIRECTION @default(INCOMING)
+  payload      String?
+  size         Int?
+  timestamp    DateTime @default(now())
+
+  preset WebSocketPreset? @relation(fields: [presetId], references: [id], onDelete: SetNull)
+  meta   Json?
 }

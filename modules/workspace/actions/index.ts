@@ -1,6 +1,6 @@
 "use server";
 
-import { db } from "@/lib/db";
+import db from "@/lib/db";
 import { currentUser } from "@/modules/authentication/actions";
 import { MEMBER_ROLE } from "@prisma/client";
 
@@ -92,9 +92,7 @@ export async function createWorkspace(name: string) {
 }
 
 
-export const getWorkspaceById = async (id?: string) => {
-  if (!id) return null;
-
+export const getWorkspaceById = async (id: string) => {
   const workspace = await db.workspace.findUnique({
     where: { id },
     include: {
@@ -103,3 +101,4 @@ export const getWorkspaceById = async (id?: string) => {
   });
   return workspace;
 };
+

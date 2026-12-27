@@ -20,10 +20,9 @@ export function useCreateWorkspace() {
   });
 }
 
-export function useGetWorkspace(id?: string) {
+export function useGetWorkspace(id: string) {
   return useQuery({
     queryKey: ["workspace", id],
     queryFn: async () => getWorkspaceById(id),
-    enabled: Boolean(id),
   });
 }

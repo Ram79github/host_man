@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type Workspace = {
+type Workspace = {
   id: string;
   name: string;
 };
@@ -12,5 +12,6 @@ interface WorkspaceState {
 
 export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   selectedWorkspace: null,
-  setSelectedWorkspace: (workspace) => set({ selectedWorkspace: workspace }),
+  setSelectedWorkspace: (workspace) =>
+    set(() => ({ selectedWorkspace: workspace })),
 }));

@@ -41,8 +41,7 @@ const CreateWorkspace = ({
     >
       <div className="space-y-4">
         <input
-          className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30"
-          aria-label="Workspace name"
+          className="w-full p-2 border rounded"
           placeholder="Workspace name..."
           value={name}
           onChange={(e) => setName(e.target.value)}
