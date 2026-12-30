@@ -21,6 +21,18 @@ export type RequestTab = {
   workspaceId?: string;
 };
 
+export type TabRuntimeState = {
+  response: ResponseData | null;
+  isLoading: boolean;
+  error: string | null;
+};
+
+const EMPTY_TAB_STATE: TabRuntimeState = {
+  response: null,
+  isLoading: false,
+  error: null,
+};
+
 export type SavedRequest = {
   id: string;
   name: string;
@@ -35,15 +47,17 @@ export type SavedRequest = {
 type PlaygroundState = {
   tabs: RequestTab[];
   activeTabId: string | null;
-  responseViewerData: ResponseData | null;
+  tabStates: Record<string, TabRuntimeState>;
   addTab: () => void;
   closeTab: (id: string) => void;
   setActiveTab: (id: string) => void;
   updateTab: (id: string, data: Partial<RequestTab>) => void;
   markTabSaved: (id: string, requestId: string, collectionId: string, title: string) => void;
   updateTabFromSavedRequest: (id: string, request: SavedRequest) => void;
-  openRequestTab: (request: SavedRequest) => void;
-  setResponseViewerData: (data: ResponseData | null) => void;
+  openRequestTab: (request: SavedRequest, initialResponse?: ResponseData | null) => void;
+  setTabResponse: (id: string, response: ResponseData | null) => void;
+  setTabLoading: (id: string, isLoading: boolean) => void;
+  setTabError: (id: string, error: string | null) => void;
 };
 
 const toEditorText = (value: unknown) =>
@@ -66,6 +80,28 @@ const savedRequestFields = (request: SavedRequest) => ({
   unsavedChanges: false,
 });
 
+function patchTabState(
+  tabStates: Record<string, TabRuntimeState>,
+  id: string,
+  patch: Partial<TabRuntimeState>,
+): Record<string, TabRuntimeState> {
+  return {
+    ...tabStates,
+    [id]: {
+      ...(tabStates[id] ?? EMPTY_TAB_STATE),
+      ...patch,
+    },
+  };
+}
+
+export function getTabState(
+  tabStates: Record<string, TabRuntimeState>,
+  id?: string | null,
+): TabRuntimeState {
+  if (!id) return EMPTY_TAB_STATE;
+  return tabStates[id] ?? EMPTY_TAB_STATE;
+}
+
 export const useRequestPlaygroundStore = create<PlaygroundState>((set) => ({
   tabs: [{
     id: "initial-request",
@@ -75,8 +111,16 @@ export const useRequestPlaygroundStore = create<PlaygroundState>((set) => ({
     unsavedChanges: false,
   }],
   activeTabId: "initial-request",
-  responseViewerData: null,
-  setResponseViewerData: (data) => set({ responseViewerData: data }),
+  tabStates: {},
+  setTabResponse: (id, response) => set((state) => ({
+    tabStates: patchTabState(state.tabStates, id, { response }),
+  })),
+  setTabLoading: (id, isLoading) => set((state) => ({
+    tabStates: patchTabState(state.tabStates, id, { isLoading }),
+  })),
+  setTabError: (id, error) => set((state) => ({
+    tabStates: patchTabState(state.tabStates, id, { error }),
+  })),
   addTab: () => set((state) => {
     const tab: RequestTab = {
       id: nanoid(),
@@ -92,10 +136,21 @@ export const useRequestPlaygroundStore = create<PlaygroundState>((set) => ({
     return { tabs: [...state.tabs, tab], activeTabId: tab.id };
   }),
   closeTab: (id) => set((state) => {
+    const closedIndex = state.tabs.findIndex((tab) => tab.id === id);
+    if (closedIndex === -1) return state;
+
     const tabs = state.tabs.filter((tab) => tab.id !== id);
+    const nextTabStates = { ...state.tabStates };
+    delete nextTabStates[id];
+
+    const nextActiveTabId = state.activeTabId === id
+      ? tabs[closedIndex]?.id ?? tabs[closedIndex - 1]?.id ?? null
+      : state.activeTabId;
+
     return {
       tabs,
-      activeTabId: state.activeTabId === id ? tabs[0]?.id ?? null : state.activeTabId,
+      tabStates: nextTabStates,
+      activeTabId: nextActiveTabId,
     };
   }),
   setActiveTab: (id) => set({ activeTabId: id }),
@@ -112,11 +167,19 @@ export const useRequestPlaygroundStore = create<PlaygroundState>((set) => ({
       ? { ...tab, ...savedRequestFields(request) }
       : tab),
   })),
-  openRequestTab: (request) => set((state) => {
+  openRequestTab: (request, initialResponse = null) => set((state) => {
     const tab: RequestTab = {
       id: nanoid(),
       ...savedRequestFields(request),
     };
-    return { tabs: [...state.tabs, tab], activeTabId: tab.id, responseViewerData: null };
+    return {
+      tabs: [...state.tabs, tab],
+      activeTabId: tab.id,
+      tabStates: patchTabState(state.tabStates, tab.id, {
+        response: initialResponse,
+        isLoading: false,
+        error: null,
+      }),
+    };
   }),
 }));
