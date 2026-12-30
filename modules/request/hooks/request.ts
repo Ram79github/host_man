@@ -47,15 +47,46 @@ export function useSaveRequest(id: string) {
 }
 
 export function useRunDirectRequest() {
-  const setResponseViewerData = useRequestPlaygroundStore((state) => state.setResponseViewerData);
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (value: Parameters<typeof runDirect>[0]) => runDirect(value),
+    mutationFn: ({ tabId: _tabId, ...requestData }: Parameters<typeof runDirect>[0] & { tabId: string }) => {
+      void _tabId;
+      return runDirect(requestData);
+    },
+    onMutate: (variables) => {
+      const store = useRequestPlaygroundStore.getState();
+      if (!store.tabs.some((tab) => tab.id === variables.tabId)) return;
+      store.setTabLoading(variables.tabId, true);
+      store.setTabError(variables.tabId, null);
+    },
     onSuccess: (data, variables) => {
-      setResponseViewerData(data);
+      const store = useRequestPlaygroundStore.getState();
+      if (store.tabs.some((tab) => tab.id === variables.tabId)) {
+        store.setTabResponse(variables.tabId, data);
+        const errorMessage =
+          data.result && "error" in data.result
+            ? data.result.error
+            : !data.success
+              ? data.requestRun.statusText || "Request failed"
+              : null;
+        store.setTabError(variables.tabId, errorMessage);
+      }
       return variables.requestId
         ? queryClient.invalidateQueries({ queryKey: ["request-history"] })
         : undefined;
+    },
+    onError: (error, variables) => {
+      const store = useRequestPlaygroundStore.getState();
+      if (!store.tabs.some((tab) => tab.id === variables.tabId)) return;
+      store.setTabError(
+        variables.tabId,
+        error instanceof Error ? error.message : "Failed to send request",
+      );
+    },
+    onSettled: (_data, _error, variables) => {
+      const store = useRequestPlaygroundStore.getState();
+      if (!store.tabs.some((tab) => tab.id === variables.tabId)) return;
+      store.setTabLoading(variables.tabId, false);
     },
   });
 }

@@ -7,7 +7,6 @@ import { useRequestPlaygroundStore } from "../store/useRequestStore";
 export default function RequestHistory({ workspaceId }: { workspaceId?: string }) {
   const { data: runs = [], isLoading, isError } = useRequestHistory(workspaceId);
   const openRequestTab = useRequestPlaygroundStore((state) => state.openRequestTab);
-  const setResponseViewerData = useRequestPlaygroundStore((state) => state.setResponseViewerData);
 
   if (isLoading) return <p className="p-4 text-sm text-zinc-500">Loading history...</p>;
   if (isError) return <p className="p-4 text-sm text-red-400">Could not load request history.</p>;
@@ -20,8 +19,7 @@ export default function RequestHistory({ workspaceId }: { workspaceId?: string }
           key={run.id}
           type="button"
           onClick={() => {
-            openRequestTab(run.request);
-            setResponseViewerData({
+            openRequestTab(run.request, {
               success: run.status >= 200 && run.status < 400,
               requestRun: {
                 id: run.id,

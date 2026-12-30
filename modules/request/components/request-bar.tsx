@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRunDirectRequest } from "../hooks/request";
 import { buildRequestConfig } from "../request-config";
-import type { RequestTab } from "../store/useRequestStore";
+import { getTabState, useRequestPlaygroundStore, type RequestTab } from "../store/useRequestStore";
 import { SuggestRequestNameButton } from "./ai-request-actions";
 import type { ActiveEnvironment } from "@/modules/environments/types";
 
@@ -18,8 +18,12 @@ export default function RequestBar({ tab, updateTab, activeEnvironment }: {
   activeEnvironment: ActiveEnvironment | null;
 }) {
   const runRequest = useRunDirectRequest();
+  const isLoading = useRequestPlaygroundStore(
+    (state) => getTabState(state.tabStates, tab.id).isLoading,
+  );
 
   const send = async () => {
+    if (isLoading) return;
     try {
       const requestConfig = buildRequestConfig({
         method: tab.method,
@@ -29,6 +33,7 @@ export default function RequestBar({ tab, updateTab, activeEnvironment }: {
         bodyContentType: tab.bodyContentType,
       });
       const response = await runRequest.mutateAsync({
+        tabId: tab.id,
         method: tab.method,
         url: tab.url,
         headers: requestConfig.headers,
@@ -94,13 +99,13 @@ export default function RequestBar({ tab, updateTab, activeEnvironment }: {
           <Button
             type="button"
             onClick={send}
-            disabled={runRequest.isPending || !tab.url.trim()}
+            disabled={isLoading || !tab.url.trim()}
             className="shrink-0 bg-indigo-500 text-white hover:bg-indigo-600"
           >
-            {runRequest.isPending
+            {isLoading
               ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
               : <Send className="size-4" aria-hidden="true" />}
-            {runRequest.isPending ? "Sending..." : "Send"}
+            {isLoading ? "Sending..." : "Send"}
           </Button>
         </div>
       </div>
