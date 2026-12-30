@@ -3,10 +3,20 @@ import { z } from "zod";
 
 export const env = createEnv({
   server: {
+    DATABASE_URL: z.string().url(),
+    BETTER_AUTH_SECRET: z.string().min(1),
+    BETTER_AUTH_URL: z.string().url(),
     GITHUB_CLIENT_ID: z.string().min(1),
     GITHUB_CLIENT_SECRET: z.string().min(1),
     GOOGLE_CLIENT_ID: z.string().min(1),
     GOOGLE_CLIENT_SECRET: z.string().min(1),
+    OPENROUTER_API_KEY: z.string().min(1).optional(),
+    ALLOW_PRIVATE_NETWORK: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
   },
-  experimental__runtimeEnv: process.env,
+  client: {
+    NEXT_PUBLIC_APP_URL: z.string().url(),
+  },
+  experimental__runtimeEnv: {
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+  },
 });

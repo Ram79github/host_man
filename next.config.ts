@@ -2,11 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  experimental: {
-    agentFeedback: true,
-  },
-  cacheComponents: true,
-  partialPrefetching: true,
+  distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
   turbopack: {
     rules: {
       "*.css": {

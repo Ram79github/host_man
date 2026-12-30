@@ -1,40 +1,42 @@
-import { Button } from '@/components/ui/button';
-import { Archive, Clock, Code, Share2, ExternalLink, HelpCircle, Plus, Search, Upload, Loader } from 'lucide-react';
-import React, { useState } from 'react';
+import { Button } from "@/components/ui/button";
+import { Archive, Braces, Clock, Code, Share2, ExternalLink, HelpCircle, Plus, Search, Loader } from "lucide-react";
+import React, { useState } from "react";
 import CreateCollection from '../../collections/components/create-collection';
 import { useCollections } from '@/modules/collections/hooks/collections';
 import EmptyCollections from '../../collections/components/empty-collections';
 import CollectionFolder from '@/modules/collections/components/collection-folder';
+import RequestHistory from "@/modules/request/components/request-history";
+import EnvironmentManager from "@/modules/environments/components/environment-manager";
+import type { getWorkspaceById } from "../actions";
 
 
 interface Props {
-  currentWorkspace: any;
+  currentWorkspace: Awaited<ReturnType<typeof getWorkspaceById>>;
 }
 
 const TabbedSidebar = ({ currentWorkspace }: Props) => {
-  const [activeTab, setActiveTab] = useState('Collections');
+  const [activeTab, setActiveTab] = useState("Collections");
   const [isModalOpen, setIsModalOpen] = useState(false); 
 
-  const {data:collections , isLoading, isError} = useCollections(currentWorkspace?.id);
-
-  
- 
-  if(isLoading) return (
-    <div className="flex-1 flex items-center justify-center">
-      <Loader className="w-6 h-6 text-indigo-400 animate-spin" />
-    </div>
-  )
+  const { data: collections, isLoading, isError } = useCollections(currentWorkspace?.id);
 
   const sidebarItems = [
-    { icon: Archive, label: 'Collections' },
-    { icon: Clock, label: 'History' },
-    { icon: Share2, label: 'Share' },
-    { icon: Code, label: 'Code' }
+    { icon: Archive, label: "Collections" },
+    { icon: Clock, label: "History" },
+    { icon: Braces, label: "Environments" },
+    { icon: Share2, label: "Share" },
+    { icon: Code, label: "Code" },
   ];
 
   const renderTabContent = () => {
     switch (activeTab) {
-      case 'Collections':
+      case "Collections":
+        if (isLoading) {
+          return <div className="flex h-full items-center justify-center"><Loader className="size-6 animate-spin text-indigo-400" /></div>;
+        }
+        if (isError) {
+          return <div className="p-4 text-sm text-red-400">Could not load collections.</div>;
+        }
         return (
           <div className="h-full bg-zinc-950 text-zinc-100 flex flex-col">
          
@@ -71,52 +73,93 @@ const TabbedSidebar = ({ currentWorkspace }: Props) => {
               </Button>
             </div>
 
-          {
-            collections && collections.length > 0 ? (
-              collections.map((collection) => (
-                <div className='flex flex-col justify-start items-start p-3 border-b border-zinc-800 w-full' key={collection.id}>
-                <CollectionFolder  collection={collection} />
-                </div>
-              ))
-            ) : (
-              <EmptyCollections />
-            )}
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {collections && collections.length > 0 ? (
+                collections.map((collection) => (
+                  <div className="flex w-full flex-col items-start justify-start border-b border-zinc-800 p-3" key={collection.id}>
+                    <CollectionFolder collection={collection} />
+                  </div>
+                ))
+              ) : (
+                <EmptyCollections />
+              )}
+            </div>
           </div>
         );
-
+      case "History":
+        return (
+          <div className="flex h-full flex-col bg-zinc-950 text-zinc-100">
+            <div className="flex items-center justify-between border-b border-zinc-800 p-4">
+              <div className="flex items-center space-x-2">
+                <span className="text-sm text-zinc-400">{currentWorkspace?.name}</span>
+                <span className="text-zinc-600">›</span>
+                <span className="text-sm font-medium">History</span>
+              </div>
+              <Clock className="size-4 text-zinc-400" />
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <RequestHistory workspaceId={currentWorkspace?.id} />
+            </div>
+          </div>
+        );
+      case "Share":
+        return (
+          <div className="flex h-full flex-col bg-zinc-950 text-zinc-100">
+            <div className="border-b border-zinc-800 p-4 text-sm font-medium">Share workspace</div>
+            <p className="p-4 text-sm text-zinc-400">
+              Use the invite button in the header to invite members to this workspace.
+            </p>
+          </div>
+        );
+      case "Code":
+        return (
+          <div className="flex h-full flex-col bg-zinc-950 text-zinc-100">
+            <div className="border-b border-zinc-800 p-4 text-sm font-medium">Code</div>
+            <p className="p-4 text-sm text-zinc-400">
+              Select a saved request to view or copy its code.
+            </p>
+          </div>
+        );
       default:
         return <div className="p-4 text-zinc-400">Select a tab to view content</div>;
     }
   };
 
   return (
-    <div className="flex h-screen bg-zinc-900">
-      {/* Sidebar */}
-      <div className="w-12 bg-zinc-900 border-r border-zinc-800 flex flex-col items-center py-4 space-y-4">
-        {sidebarItems.map((item, index) => (
-          <div
-            key={index}
+    <div className="flex h-full bg-zinc-900">
+      <div className="flex w-12 flex-col items-center space-y-4 border-r border-zinc-800 bg-zinc-900 py-4">
+        {sidebarItems.map((item) => (
+          <button
+            type="button"
+            key={item.label}
+            aria-label={item.label}
+            title={item.label}
             onClick={() => setActiveTab(item.label)}
-            className={`w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer transition-colors ${
+            className={`flex size-8 items-center justify-center rounded-lg transition-colors ${
               activeTab === item.label
-                ? 'bg-indigo-600 text-white'
-                : 'text-zinc-400 hover:text-zinc-300 hover:bg-zinc-800'
+                ? "bg-indigo-600 text-white"
+                : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-300"
             }`}
           >
-            <item.icon className="w-4 h-4" />
-          </div>
+            <item.icon className="size-4" />
+          </button>
         ))}
       </div>
 
-      <div className="flex-1 bg-zinc-900 overflow-y-auto">{renderTabContent()}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto bg-zinc-900">
+        <div className={activeTab === "Environments" ? "h-full" : "hidden"}>
+          <EnvironmentManager workspaceId={currentWorkspace?.id} />
+        </div>
+        <div className={activeTab === "Environments" ? "hidden" : "h-full"}>
+          {renderTabContent()}
+        </div>
+      </div>
 
-    
       <CreateCollection
         workspaceId={currentWorkspace?.id}
         isModalOpen={isModalOpen}
         setIsModalOpen={setIsModalOpen}
       />
-      
     </div>
   );
 };

@@ -30,7 +30,7 @@ const Header = ({ user, workspace }: Props) => {
 
       <div className="col-span-2 flex items-center justify-end space-x-2 hover:cursor-pointer hover:opacity-80">
         <InviteMember />
-        <WorkSpace workspace={workspace} />
+        {user && <WorkSpace workspace={workspace} />}
         <UserButton user={user} />
       </div>
     </header>

@@ -22,6 +22,7 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  createdWorkspaceInvites WorkspaceInvite[] @relation("WorkspaceInviteCreator")
   
   workspaces      Workspace[]      @relation("UserWorkspaces")
   workspaceMembers WorkspaceMember[]
@@ -92,9 +93,11 @@ model Workspace {
  members WorkspaceMember[]
  collections Collection[]
  environments Environment[]
+ websocketPresets WebSocketPreset[]
+ invites WorkspaceInvite[]
 
  createdAt DateTime @default(now())
- updatedAt DateTime @default(now())
+ updatedAt DateTime @default(now()) @updatedAt
 
  @@unique([ownerId, name])
 }
@@ -107,7 +110,7 @@ enum MEMBER_ROLE {
 
 model WorkspaceMember {
   id          String    @id @default(cuid())
-  role        MEMBER_ROLE @default(ADMIN)
+  role        MEMBER_ROLE @default(VIEWER)
 
   userId      String
   workspaceId String
@@ -120,6 +123,21 @@ model WorkspaceMember {
   updatedAt   DateTime   @default(now()) @updatedAt
 
   @@unique([userId, workspaceId])
+  @@index([workspaceId, userId])
+}
+
+model WorkspaceInvite {
+  id          String   @id @default(cuid())
+  token       String   @unique
+  workspaceId String
+  createdById String
+  expiresAt   DateTime?
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User      @relation("WorkspaceInviteCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
 }
 //
 // ─── COLLECTIONS & REQUESTS ──────────────────────────────────────────────
@@ -136,8 +154,7 @@ model Collection {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @default(now()) @updatedAt
 
-
-    
+  @@index([workspaceId, createdAt])
 }
 
 enum REST_METHOD {
@@ -165,6 +182,8 @@ model Request {
 
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @default(now()) @updatedAt
+
+  @@index([collectionId, updatedAt])
 }
 
 model RequestRun {
@@ -180,6 +199,8 @@ model RequestRun {
   durationMs Int?
 
   createdAt  DateTime @default(now())
+
+  @@index([requestId, createdAt])
 }
 
 //
@@ -193,4 +214,43 @@ model Environment {
 
   workspaceId String
   workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, name])
+}
+
+model WebSocketPreset {
+  id          String  @id @default(cuid())
+  name        String
+  url         String
+  protocols   Json?
+  params      Json?
+  workspaceId String
+
+  workspace         Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  websocketMessages WebsocketMessage[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([workspaceId, createdAt])
+}
+
+enum DIRECTION {
+  INCOMING
+  OUTGOING
+}
+
+model WebsocketMessage {
+  id           String    @id @default(cuid())
+  presetId     String?
+  connectionId String?
+  direction    DIRECTION @default(INCOMING)
+  payload      String?
+  size         Int?
+  timestamp    DateTime  @default(now())
+
+  preset WebSocketPreset? @relation(fields: [presetId], references: [id], onDelete: Cascade)
+  meta   Json?
+
+  @@index([presetId, timestamp])
+  @@index([connectionId])
 }

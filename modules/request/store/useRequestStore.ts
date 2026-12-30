@@ -2,20 +2,34 @@
 
 import { create } from "zustand";
 import { nanoid } from "nanoid";
+import { REST_METHOD } from "@prisma/client";
+import { buildRequestConfig } from "../request-config";
 import type { ResponseData } from "../components/response-viewer";
 
 export type RequestTab = {
   id: string;
   title: string;
-  method: string;
+  method: REST_METHOD;
   url: string;
   body?: string;
   headers?: string;
   parameters?: string;
+  bodyContentType?: string;
   unsavedChanges?: boolean;
   requestId?: string;
   collectionId?: string;
   workspaceId?: string;
+};
+
+export type SavedRequest = {
+  id: string;
+  name: string;
+  method: REST_METHOD;
+  url: string;
+  body: unknown;
+  headers: unknown;
+  parameters: unknown;
+  collectionId: string;
 };
 
 type PlaygroundState = {
@@ -26,15 +40,37 @@ type PlaygroundState = {
   closeTab: (id: string) => void;
   setActiveTab: (id: string) => void;
   updateTab: (id: string, data: Partial<RequestTab>) => void;
-  openRequestTab: (request: any) => void;
+  markTabSaved: (id: string, requestId: string, collectionId: string, title: string) => void;
+  updateTabFromSavedRequest: (id: string, request: SavedRequest) => void;
+  openRequestTab: (request: SavedRequest) => void;
   setResponseViewerData: (data: ResponseData | null) => void;
 };
+
+const toEditorText = (value: unknown) =>
+  value == null ? "" : typeof value === "string" ? value : JSON.stringify(value);
+
+const savedRequestFields = (request: SavedRequest) => ({
+  title: request.name || "Untitled",
+  method: request.method,
+  url: request.url,
+  body: toEditorText(request.body),
+  headers: toEditorText(request.headers),
+  parameters: toEditorText(request.parameters),
+  bodyContentType: buildRequestConfig({
+    method: REST_METHOD.GET,
+    headers: request.headers,
+    parameters: request.parameters,
+  }).bodyContentType,
+  requestId: request.id,
+  collectionId: request.collectionId,
+  unsavedChanges: false,
+});
 
 export const useRequestPlaygroundStore = create<PlaygroundState>((set) => ({
   tabs: [{
     id: "initial-request",
     title: "Request",
-    method: "GET",
+    method: REST_METHOD.GET,
     url: "https://echo.hoppscotch.io",
     unsavedChanges: false,
   }],
@@ -45,11 +81,12 @@ export const useRequestPlaygroundStore = create<PlaygroundState>((set) => ({
     const tab: RequestTab = {
       id: nanoid(),
       title: "Untitled",
-      method: "GET",
+      method: REST_METHOD.GET,
       url: "",
       body: "",
       headers: "",
       parameters: "",
+      bodyContentType: "application/json",
       unsavedChanges: true,
     };
     return { tabs: [...state.tabs, tab], activeTabId: tab.id };
@@ -65,21 +102,21 @@ export const useRequestPlaygroundStore = create<PlaygroundState>((set) => ({
   updateTab: (id, data) => set((state) => ({
     tabs: state.tabs.map((tab) => tab.id === id ? { ...tab, ...data, unsavedChanges: true } : tab),
   })),
+  markTabSaved: (id, requestId, collectionId, title) => set((state) => ({
+    tabs: state.tabs.map((tab) => tab.id === id
+      ? { ...tab, requestId, collectionId, title, unsavedChanges: false }
+      : tab),
+  })),
+  updateTabFromSavedRequest: (id, request) => set((state) => ({
+    tabs: state.tabs.map((tab) => tab.id === id
+      ? { ...tab, ...savedRequestFields(request) }
+      : tab),
+  })),
   openRequestTab: (request) => set((state) => {
-    const existing = state.tabs.find((tab) => tab.requestId === request.id);
-    if (existing) return { activeTabId: existing.id };
     const tab: RequestTab = {
       id: nanoid(),
-      title: request.name || "Untitled",
-      method: request.method,
-      url: request.url,
-      body: typeof request.body === "string" ? request.body : request.body ? JSON.stringify(request.body) : "",
-      headers: typeof request.headers === "string" ? request.headers : request.headers ? JSON.stringify(request.headers) : "",
-      parameters: typeof request.parameters === "string" ? request.parameters : request.parameters ? JSON.stringify(request.parameters) : "",
-      requestId: request.id,
-      collectionId: request.collectionId,
-      unsavedChanges: false,
+      ...savedRequestFields(request),
     };
-    return { tabs: [...state.tabs, tab], activeTabId: tab.id };
+    return { tabs: [...state.tabs, tab], activeTabId: tab.id, responseViewerData: null };
   }),
 }));

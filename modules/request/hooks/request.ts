@@ -1,10 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { REST_METHOD } from "@prisma/client";
 import {
   addRequestToCollection,
   getAllRequestFromCollection,
+  getRequestHistory,
   runDirect,
   saveRequest,
 } from "../actions";
@@ -14,6 +14,14 @@ export function useGetAllRequestFromCollection(collectionId: string) {
   return useQuery({
     queryKey: ["requests", collectionId],
     queryFn: () => getAllRequestFromCollection(collectionId),
+  });
+}
+
+export function useRequestHistory(workspaceId?: string) {
+  return useQuery({
+    queryKey: ["request-history", workspaceId],
+    queryFn: () => (workspaceId ? getRequestHistory(workspaceId) : []),
+    enabled: Boolean(workspaceId),
   });
 }
 
@@ -30,20 +38,24 @@ export function useSaveRequest(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (value: Parameters<typeof saveRequest>[1]) => saveRequest(id, value),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["requests"] }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["requests"] }),
+        queryClient.invalidateQueries({ queryKey: ["request-history"] }),
+      ]),
   });
 }
 
 export function useRunDirectRequest() {
   const setResponseViewerData = useRequestPlaygroundStore((state) => state.setResponseViewerData);
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (value: {
-      method: REST_METHOD;
-      url: string;
-      headers?: Record<string, string>;
-      parameters?: Record<string, string>;
-      body?: string;
-    }) => runDirect(value),
-    onSuccess: (data) => setResponseViewerData(data),
+    mutationFn: (value: Parameters<typeof runDirect>[0]) => runDirect(value),
+    onSuccess: (data, variables) => {
+      setResponseViewerData(data);
+      return variables.requestId
+        ? queryClient.invalidateQueries({ queryKey: ["request-history"] })
+        : undefined;
+    },
   });
 }

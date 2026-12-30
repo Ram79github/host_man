@@ -1,14 +1,9 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
+import { env } from "./env";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error(
-    "DATABASE_URL is not configured. Add it to .env before starting the application.",
-  );
-}
+const connectionString = env.DATABASE_URL;
 
 const parsedConnectionString = new URL(connectionString);
 const sslMode = parsedConnectionString.searchParams.get("sslmode")?.toLowerCase();
@@ -23,6 +18,7 @@ export const db =
     adapter: new PrismaPg({
       connectionString: parsedConnectionString.toString(),
     }),
+    log: process.env.NODE_ENV === "development" ? ["warn", "error"] : [],
   });
 
 if (process.env.NODE_ENV !== "production") {

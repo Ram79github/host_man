@@ -1,19 +1,13 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { currentUser } from "@/modules/authentication/actions";
+import { requireUser } from "@/modules/authentication/actions";
 import { MEMBER_ROLE } from "@prisma/client";
 import { toAppError } from "@/lib/error-handler/errors";
+import { requireWorkspaceRole } from "./access";
 
 export const initializeWorkspace = async () => {
-  const user = await currentUser();
-
-  if (!user) {
-    return {
-      success: true,
-      error: "User not found",
-    };
-  }
+  const user = await requireUser();
 
   try {
     let workspace = await db.workspace.findFirst({
@@ -53,8 +47,7 @@ export const initializeWorkspace = async () => {
 
 
 export async function getWorkspaces() {
-  const user = await currentUser();
-  if (!user) throw new Error("Unauthorized");
+  const user = await requireUser();
 
   const workspaces = await db.workspace.findMany({
     where: {
@@ -70,8 +63,7 @@ export async function getWorkspaces() {
 }
 
 export async function createWorkspace(name: string) {
-  const user = await currentUser();
-  if (!user) throw new Error("Unauthorized");
+  const user = await requireUser();
 
   const workspace = await db.workspace.create({
     data: {
@@ -91,8 +83,10 @@ export async function createWorkspace(name: string) {
 
 
 export const getWorkspaceById = async (id?: string) => {
+  await requireUser();
   if (!id) return null;
 
+  await requireWorkspaceRole(id, "VIEWER");
   const workspace = await db.workspace.findUnique({
     where: { id },
     include: {

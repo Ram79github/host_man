@@ -20,7 +20,12 @@ export function useDeleteCollection(collectionId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => deleteCollection(collectionId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["collections"] }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["collections"] }),
+        queryClient.invalidateQueries({ queryKey: ["requests"] }),
+        queryClient.invalidateQueries({ queryKey: ["request-history"] }),
+      ]),
   });
 }
 

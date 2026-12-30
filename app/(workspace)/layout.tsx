@@ -5,28 +5,34 @@ import TabbedLeftPanel from '@/modules/workspace/components/tabbed-left-panel'
 import DatabaseUnavailable from '@/components/error-handler/database-unavailable'
 import { toAppError } from '@/lib/error-handler/errors'
 import React from 'react'
+import { redirect } from 'next/navigation'
 
-export const instant = false
+export const dynamic = 'force-dynamic'
 
 const RootLayout = async ({ children }: { children: React.ReactNode }) => {
-  let workspace: Awaited<ReturnType<typeof initializeWorkspace>>
-  let user: Awaited<ReturnType<typeof currentUser>>
+  let workspace: Awaited<ReturnType<typeof initializeWorkspace>> | null = null
+  let user: Awaited<ReturnType<typeof currentUser>> = null
 
   try {
-    workspace = await initializeWorkspace()
     user = await currentUser()
+    if (user) workspace = await initializeWorkspace()
   } catch (error) {
     const appError = toAppError(error)
-    if (appError.code === 'DATABASE' || appError.code === 'TIMEOUT') {
+    if (appError.code === 'UNAUTHENTICATED') {
+      user = null
+      workspace = null
+    } else if (appError.code === 'DATABASE' || appError.code === 'TIMEOUT') {
       return <DatabaseUnavailable />
+    } else {
+      throw appError
     }
-
-    throw appError
   }
+
+  if (!user) redirect('/sign-in')
 
   return (
     <>
-      <Header user={user} workspace={workspace.workspace ?? null} />
+      <Header user={user} workspace={workspace?.workspace ?? null} />
       <main className='max-h-[calc(100vh-4rem)] h-[calc(100vh-4rem)] flex flex-1 overflow-hidden'>
         <div className="flex h-full w-full">
           

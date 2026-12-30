@@ -1,3 +1,84 @@
+## Project summary
+
+Hostman is a workspace-based API client for organizing HTTP requests, testing
+WebSocket endpoints, and sharing collections and environments. It uses Next.js
+15.5, React 19, TypeScript, Prisma with PostgreSQL, Better Auth, TanStack Query,
+Zustand, and Tailwind CSS.
+
+The App Router pages and layouts are under `app/`. Feature code is organized
+under `modules/`, shared infrastructure under `lib/`, and reusable UI under
+`components/`.
+
+## Implemented features
+
+- Authenticated workspaces with collection and saved HTTP request management.
+- HTTP request execution with persisted request runs and latest response data.
+- Workspace-scoped environments and variable interpolation for HTTP and
+  WebSocket requests.
+- Workspace membership and invite links.
+- WebSocket connections, message history, and saved presets.
+- Optional AI-assisted request naming and JSON body generation through
+  OpenRouter.
+- GitHub and Google authentication through Better Auth.
+- Private-network protections for HTTP request execution. Preserve these
+  protections and redirect checks when changing request handling.
+
+## Database
+
+- Prisma schema: `prisma/schema.prisma`
+- PostgreSQL connection: `DATABASE_URL`
+- Migrations: `prisma/migrations/`
+
+The schema includes authentication, workspaces, memberships, invites,
+collections, requests and request runs, environments, WebSocket presets, and
+WebSocket messages.
+
+## Environment
+
+Configuration examples are in `.env.example`. Required values include:
+
+- `DATABASE_URL`
+- `BETTER_AUTH_SECRET`
+- `BETTER_AUTH_URL`
+- `NEXT_PUBLIC_APP_URL`
+- GitHub OAuth credentials
+- Google OAuth credentials
+
+`OPENROUTER_API_KEY` enables AI features. `ALLOW_PRIVATE_NETWORK` is
+`false` by default; enable it only when intentional private-network request
+access is needed. Never print, commit, or send environment values or
+credentials to external services.
+
+## Development commands
+
+```bash
+npm install
+npm run prisma:generate
+npm run prisma:migrate
+npm run dev
+npm run lint
+npm test
+npm run build
+```
+
+## Agent implementation guidelines
+
+- Follow the existing App Router and server-action patterns.
+- Keep feature code in `modules/<feature>` and shared infrastructure in `lib/`.
+- Reuse existing authorization guards for workspace, collection, request, and
+  preset operations. Do not bypass them with direct database operations.
+- Preserve workspace role semantics; lower roles must not gain elevated access.
+- Validate external URLs and server-side request inputs.
+- Preserve private-network and redirect protections when changing HTTP
+  execution.
+- Use Prisma models and migrations for persistent state. Do not edit generated
+  Prisma client files.
+- Use TanStack Query for server data fetching and Zustand only for appropriate
+  client state.
+- Reuse existing UI components and Tailwind conventions.
+- Run the smallest relevant lint, test, or build check after changes. Add or
+  update Prisma migrations when changing the schema.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

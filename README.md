@@ -1,78 +1,97 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hostman
 
-## Getting Started
+Hostman is a dark-mode API workspace for organizing HTTP requests, testing
+WebSocket endpoints, and sharing request collections and environments with
+workspace members.
 
-First, run the development server:
+## Requirements
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Node.js 20.9 or newer
+- npm
+- Docker Desktop (for the local PostgreSQL database)
+- OAuth credentials for GitHub and Google
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Install dependencies:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```bash
+   npm install
+   ```
 
-## Local database
-
-1. Copy `.env.example` to `.env`.
-2. Start PostgreSQL:
+2. Copy `.env.example` to `.env` and configure the values listed below.
+   PowerShell users can run `Copy-Item .env.example .env`.
+3. Start PostgreSQL:
 
    ```bash
    docker compose up -d db
    ```
 
-3. Apply the Prisma schema:
+4. Apply database migrations:
 
    ```bash
    npm run prisma:migrate
    ```
 
-4. Start the application:
+5. Start the development server:
 
    ```bash
    npm run dev
    ```
 
-## Google sign-in setup
+Open [http://localhost:3000](http://localhost:3000).
 
-The Google OAuth client must allow the callback URL used by Better Auth:
+## Configuration
 
-1. In Google Cloud Console, configure the OAuth consent screen. If the app is in
-   testing mode, add your Google account as a test user.
-2. Create an OAuth client ID with application type **Web application**.
-3. Add `http://localhost:3000/api/auth/callback/google` as an **Authorized
-   redirect URI** for local development. Redirect URIs must match exactly.
-4. Put the client ID and client secret in `.env` as `GOOGLE_CLIENT_ID` and
-   `GOOGLE_CLIENT_SECRET`, then restart the dev server.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string. The example targets the local Docker database. |
+| `BETTER_AUTH_SECRET` | Yes | Secret used by Better Auth; set a unique, random value. |
+| `BETTER_AUTH_URL` | Yes | Base URL of this app, such as `http://localhost:3000`. |
+| `NEXT_PUBLIC_APP_URL` | Yes | Public base URL used by the browser auth client and workspace invite links. |
+| `GITHUB_CLIENT_ID` | Yes | GitHub OAuth application client ID. |
+| `GITHUB_CLIENT_SECRET` | Yes | GitHub OAuth application secret. |
+| `GOOGLE_CLIENT_ID` | Yes | Google OAuth client ID. |
+| `GOOGLE_CLIENT_SECRET` | Yes | Google OAuth client secret. |
+| `OPENROUTER_API_KEY` | No | Enables free-model request-name suggestions and JSON body generation via OpenRouter. |
+| `ALLOW_PRIVATE_NETWORK` | No | Defaults to `false`; allows local/private request targets when explicitly enabled. |
 
-For a deployed site, set `BETTER_AUTH_URL` to its public base URL and add
-`<BETTER_AUTH_URL>/api/auth/callback/google` as an authorized redirect URI in
-that site's Google OAuth client.
+Create GitHub and Google OAuth applications and register these callback URLs,
+changing the host and port to match `BETTER_AUTH_URL`:
 
-If Google reports `redirect_uri_mismatch`, compare the `redirect_uri` in its
-error details with the authorized redirect URI. If access is blocked while the
-consent screen is in testing mode, add the account you're signing in with as a
-test user.
+- `<BETTER_AUTH_URL>/api/auth/callback/github`
+- `<BETTER_AUTH_URL>/api/auth/callback/google`
 
-## Learn More
+AI helpers use free models through OpenRouter, starting with
+`google/gemma-4-31b-it:free` and falling back to other free variants if an
+upstream is rate-limited. No paid fallback models are configured. Free model
+availability and rate limits can still cause requests to fail.
+Keep provider credentials in server-side environment variables; do not commit
+`.env`.
 
-To learn more about Next.js, take a look at the following resources:
+## Using environments
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Create an environment from the **Environments** tab in a workspace, add
+key-value pairs, then select it as the active environment. Use placeholders
+such as `{{BASE_URL}}` or `{{API_TOKEN}}` in HTTP URLs, headers, parameters,
+request bodies, and WebSocket URLs.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+With an environment selected, a request or connection reports an error if a
+referenced variable is missing. With **No environment** selected, placeholders
+are left unchanged. Environment values are shared with workspace members, so
+only store credentials in workspaces whose members should have access to them.
 
-## Deploy on Vercel
+## Features
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Collections, saved HTTP requests, and request-run history
+- Workspace-scoped environment CRUD and variable interpolation
+- WebSocket connections, message history, reconnect, and saved presets
+- Optional AI-powered request names and JSON body generation
+- GitHub and Google sign-in
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Production
+
+Use a managed PostgreSQL database, set all required environment variables in
+the deployment platform, and configure both OAuth callback URLs for the public
+`BETTER_AUTH_URL`. Apply committed migrations during deployment with
+`npx prisma migrate deploy`.

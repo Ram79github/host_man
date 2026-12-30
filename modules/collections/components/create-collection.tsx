@@ -20,10 +20,14 @@ export default function CreateCollection({
 
   const submit = async () => {
     if (!workspaceId || !name.trim()) return;
-    await createCollection.mutateAsync(name.trim());
-    toast.success("Collection created");
-    setName("");
-    setIsModalOpen(false);
+    try {
+      await createCollection.mutateAsync(name.trim());
+      toast.success("Collection created");
+      setName("");
+      setIsModalOpen(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not create collection");
+    }
   };
 
   return (

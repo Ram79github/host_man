@@ -1,0 +1,2 @@
+ALTER TABLE "WorkspaceMember"
+ALTER COLUMN "role" SET DEFAULT 'VIEWER';
