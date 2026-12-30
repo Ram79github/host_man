@@ -1,12 +1,15 @@
 import { Button } from "@/components/ui/button";
-import { Archive, Braces, Clock, Code, Share2, ExternalLink, HelpCircle, Plus, Search, Loader } from "lucide-react";
+import { Archive, Braces, Clock, Code, Copy, Share2, ExternalLink, HelpCircle, Plus, Search, Loader } from "lucide-react";
 import React, { useState } from "react";
+import { toast } from "sonner";
 import CreateCollection from '../../collections/components/create-collection';
 import { useCollections } from '@/modules/collections/hooks/collections';
 import EmptyCollections from '../../collections/components/empty-collections';
 import CollectionFolder from '@/modules/collections/components/collection-folder';
 import RequestHistory from "@/modules/request/components/request-history";
 import EnvironmentManager from "@/modules/environments/components/environment-manager";
+import { useRequestPlaygroundStore } from "@/modules/request/store/useRequestStore";
+import { formatCurlCommand } from "@/modules/request/curl";
 import type { getWorkspaceById } from "../actions";
 
 
@@ -19,6 +22,9 @@ const TabbedSidebar = ({ currentWorkspace }: Props) => {
   const [isModalOpen, setIsModalOpen] = useState(false); 
 
   const { data: collections, isLoading, isError } = useCollections(currentWorkspace?.id);
+  const activeRequestTab = useRequestPlaygroundStore((state) =>
+    state.tabs.find((tab) => tab.id === state.activeTabId) ?? null,
+  );
 
   const sidebarItems = [
     { icon: Archive, label: "Collections" },
@@ -111,15 +117,59 @@ const TabbedSidebar = ({ currentWorkspace }: Props) => {
             </p>
           </div>
         );
-      case "Code":
+      case "Code": {
+        const exported = activeRequestTab?.url.trim()
+          ? formatCurlCommand({
+              method: activeRequestTab.method,
+              url: activeRequestTab.url,
+              headers: activeRequestTab.headers,
+              parameters: activeRequestTab.parameters,
+              body: activeRequestTab.body,
+              bodyContentType: activeRequestTab.bodyContentType,
+            })
+          : null;
         return (
           <div className="flex h-full flex-col bg-zinc-950 text-zinc-100">
-            <div className="border-b border-zinc-800 p-4 text-sm font-medium">Code</div>
-            <p className="p-4 text-sm text-zinc-400">
-              Select a saved request to view or copy its code.
-            </p>
+            <div className="flex items-center justify-between border-b border-zinc-800 p-4">
+              <span className="text-sm font-medium">cURL</span>
+              {exported && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(exported.command);
+                      toast.success("cURL copied to clipboard");
+                    } catch {
+                      toast.error("Could not copy cURL command");
+                    }
+                  }}
+                >
+                  <Copy className="size-4" />
+                  Copy
+                </Button>
+              )}
+            </div>
+            {exported ? (
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+                {exported.hasSensitiveHeaders && (
+                  <p className="text-xs text-amber-400">
+                    Includes Authorization or Cookie headers. Avoid sharing sensitive values.
+                  </p>
+                )}
+                <pre className="overflow-x-auto rounded-md border border-zinc-800 bg-zinc-900 p-3 font-mono text-xs whitespace-pre-wrap break-all text-zinc-200">
+                  {exported.command}
+                </pre>
+              </div>
+            ) : (
+              <p className="p-4 text-sm text-zinc-400">
+                Open a request tab with a URL to export it as cURL.
+              </p>
+            )}
           </div>
         );
+      }
       default:
         return <div className="p-4 text-zinc-400">Select a tab to view content</div>;
     }

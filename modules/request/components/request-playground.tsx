@@ -8,6 +8,7 @@ import RequestBar from "./request-bar";
 import RequestEditorArea from "./request-editor-area";
 import ResponseViewer from "./response-viewer";
 import SaveRequestButton from "./save-request-button";
+import CurlImportModal from "./curl-import-modal";
 import type { ActiveEnvironment } from "@/modules/environments/types";
 
 export default function RequestPlayground({
@@ -67,11 +68,10 @@ export default function RequestPlayground({
             <Plus className="size-4" />
           </button>
         </div>
-        {activeTab && (
-          <div className="shrink-0 px-2">
-            <SaveRequestButton tab={activeTab} workspaceId={workspaceId} />
-          </div>
-        )}
+        <div className="flex shrink-0 items-center gap-1 px-2">
+          <CurlImportModal />
+          {activeTab && <SaveRequestButton tab={activeTab} workspaceId={workspaceId} />}
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-4 py-4">
         {activeTab ? (
